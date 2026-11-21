@@ -1,5 +1,5 @@
 
-name: Build Yasodha Cafe Android
+name: Build Yasodhara Cafe Android
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: yasodha-cafe-android-${{ github.ref }}
+  group: yasodhara-cafe-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -36,7 +36,10 @@ jobs:
           cache: true
 
       - name: Create Flutter project structure
-        run: flutter create --platforms=android --project-name yasodha_cafe .
+        run: flutter create --platforms=android --project-name yasodhara_cafe .
+
+      - name: Set Android app name
+        run: sed -i 's/android:label="[^"]*"/android:label="Yasodhara Cafe"/' android/app/src/main/AndroidManifest.xml
 
       - name: Install dependencies
         run: flutter pub get
@@ -54,12 +57,12 @@ jobs:
         run: flutter build apk --release
 
       - name: Rename APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/yasodha-cafe.apk
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/yasodhara-cafe.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: yasodha-cafe
-          path: build/app/outputs/flutter-apk/yasodha-cafe.apk
+          name: yasodhara-cafe
+          path: build/app/outputs/flutter-apk/yasodhara-cafe.apk
           if-no-files-found: error
           retention-days: 14

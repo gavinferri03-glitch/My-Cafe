@@ -81,7 +81,6 @@ class _CafeHomePageState extends State<CafeHomePage>
   bool isLocked = true;
   bool biometricAvailable = false;
   bool pinVisible = false;
-bool dataOperationInProgress = false;
 
   bool dashboardLoading = true;
   bool dataOperationInProgress = false;

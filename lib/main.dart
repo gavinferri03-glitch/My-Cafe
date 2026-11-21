@@ -108,8 +108,10 @@ class _CafeHomePageState extends State<CafeHomePage> {
       ),
       drawer: buildDrawer(),
       body: selectedIndex == 0
-          ? buildDashboard()
-          : buildSectionPage(),
+    ? buildDashboard()
+    : selectedIndex == 1
+        ? const SalesScreen()
+        : buildSectionPage(),
       bottomNavigationBar: NavigationBar(
         backgroundColor: panelColor,
         indicatorColor: coffeeColor.withValues(alpha: 0.25),

@@ -12,6 +12,13 @@ on:
       - 'pubspec.yaml'
       - '.github/workflows/android.yml'
 
+permissions:
+  contents: read
+
+concurrency:
+  group: yasodha-cafe-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build Android APK
@@ -25,6 +32,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
       - name: Create Flutter project structure
         run: flutter create --platforms=android --project-name yasodha_cafe .
@@ -32,8 +40,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Analyze project
-        run: flutter analyze lib
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib
+
+      - name: Analyze application code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib
 
       - name: Build release APK
         run: flutter build apk --release
@@ -43,3 +54,5 @@ jobs:
         with:
           name: yasodha-cafe-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14

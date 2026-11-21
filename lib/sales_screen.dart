@@ -656,4 +656,56 @@ class _SalesScreenState extends State<SalesScreen> {
                               ),
                             ],
                           ),
-  
+                          ),
+                        const SizedBox(width: 12),
+                        Text(
+                          'Rs. ${lineTotal.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            color: salesCream,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                const Divider(color: salesMuted),
+                const SizedBox(height: 10),
+                detailLine(
+                  'TOTAL',
+                  'Rs. ${(bill['total'] as num).toStringAsFixed(2)}',
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget detailLine(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: salesMuted),
+          ),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: salesCream,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

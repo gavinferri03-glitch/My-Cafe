@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'sales_screen.dart';
 import 'menu_management_screen.dart';
 import 'sales_database.dart';
+import 'expenses_screen.dart';
+import 'reports_screen.dart';
 
 void main() {
   runApp(const YasodharaCafeApp());
@@ -60,6 +62,7 @@ class _CafeHomePageState extends State<CafeHomePage> {
   final List<String> sections = [
     'Dashboard',
     'Sales',
+    'Expenses',
     'Menu Management',
     'Reports',
     'Settings',
@@ -68,6 +71,7 @@ class _CafeHomePageState extends State<CafeHomePage> {
   final List<IconData> sectionIcons = [
     Icons.dashboard_outlined,
     Icons.point_of_sale_outlined,
+    Icons.receipt_long_outlined,
     Icons.restaurant_menu,
     Icons.bar_chart_outlined,
     Icons.settings_outlined,
@@ -162,32 +166,38 @@ class _CafeHomePageState extends State<CafeHomePage> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            sections[selectedIndex],
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: creamColor,
-            ),
-          ),
-          actions: [
-            if (selectedIndex == 0)
-              IconButton(
-                onPressed: loadDashboardData,
-                icon: const Icon(Icons.refresh),
-                tooltip: 'Refresh dashboard',
+        appBar: selectedIndex == 2 || selectedIndex == 4
+            ? null
+            : AppBar(
+                title: Text(
+                  sections[selectedIndex],
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: creamColor,
+                  ),
+                ),
+                actions: [
+                  if (selectedIndex == 0)
+                    IconButton(
+                      onPressed: loadDashboardData,
+                      icon: const Icon(Icons.refresh),
+                      tooltip: 'Refresh dashboard',
+                    ),
+                  const SizedBox(width: 8),
+                ],
               ),
-            const SizedBox(width: 8),
-          ],
-        ),
         drawer: buildDrawer(),
         body: selectedIndex == 0
             ? buildDashboard()
             : selectedIndex == 1
                 ? const SalesScreen()
                 : selectedIndex == 2
-                    ? const MenuManagementScreen()
-                    : buildSectionPage(),
+                    ? const ExpensesScreen()
+                    : selectedIndex == 3
+                        ? const MenuManagementScreen()
+                        : selectedIndex == 4
+                            ? const ReportsScreen()
+                            : buildSectionPage(),
         bottomNavigationBar: NavigationBar(
           backgroundColor: panelColor,
           indicatorColor: coffeeColor.withValues(alpha: 0.25),
@@ -195,7 +205,7 @@ class _CafeHomePageState extends State<CafeHomePage> {
               ? 0
               : selectedIndex == 1
                   ? 1
-                  : selectedIndex == 3
+                  : selectedIndex == 4
                       ? 2
                       : 0,
           onDestinationSelected: (index) {
@@ -204,7 +214,7 @@ class _CafeHomePageState extends State<CafeHomePage> {
             } else if (index == 1) {
               navigateTo(1);
             } else {
-              navigateTo(3);
+              navigateTo(4);
             }
           },
           destinations: const [
@@ -433,7 +443,7 @@ class _CafeHomePageState extends State<CafeHomePage> {
                 quickAction(
                   'Reports',
                   Icons.bar_chart,
-                  3,
+                  4,
                 ),
               ],
             ),
@@ -441,15 +451,15 @@ class _CafeHomePageState extends State<CafeHomePage> {
             Row(
               children: [
                 quickAction(
-                  'Menu Items',
-                  Icons.restaurant_menu,
+                  'Expenses',
+                  Icons.receipt_long_outlined,
                   2,
                 ),
                 const SizedBox(width: 10),
                 quickAction(
-                  'Settings',
-                  Icons.settings_outlined,
-                  4,
+                  'Menu Items',
+                  Icons.restaurant_menu,
+                  3,
                 ),
               ],
             ),
@@ -703,8 +713,7 @@ class _CafeHomePageState extends State<CafeHomePage> {
 
   Widget buildSectionPage() {
     final descriptions = {
-      3: 'Review your cafe sales and business performance.',
-      4: 'Customize your cafe application.',
+      5: 'Customize your cafe application.',
     };
 
     return Center(
@@ -751,4 +760,3 @@ class _CafeHomePageState extends State<CafeHomePage> {
     );
   }
 }
-

@@ -77,12 +77,15 @@ class ExcelBackupService {
     for (final record in records) {
       sheet.appendRow(
         fields.map((field) {
-          final value = record[field];
-          return TextCellValue(value?.toString() ?? '');
+          return TextCellValue(
+            record[field]?.toString() ?? '',
+          );
         }).toList(),
       );
     }
   }
+
+  // CREATE EXCEL BACKUP
 
   Future<Uint8List> createBackup() async {
     final db = await _database();
@@ -141,28 +144,71 @@ class ExcelBackupService {
       excel['Menu Items'],
       ['Item Name', 'Selling Price', 'Active', 'Category'],
       menuItems,
-      ['item_name', 'selling_price', 'is_active', 'category_name'],
+      [
+        'item_name',
+        'selling_price',
+        'is_active',
+        'category_name',
+      ],
     );
 
     _writeRows(
       excel['Sales Bills'],
-      ['Bill Number', 'Customer Name', 'Total', 'Payment Status', 'Created At'],
+      [
+        'Bill Number',
+        'Customer Name',
+        'Total',
+        'Payment Status',
+        'Created At',
+      ],
       bills,
-      ['bill_number', 'customer_name', 'total', 'payment_status', 'created_at'],
+      [
+        'bill_number',
+        'customer_name',
+        'total',
+        'payment_status',
+        'created_at',
+      ],
     );
 
     _writeRows(
       excel['Sales Details'],
-      ['Bill Number', 'Item Name', 'Quantity', 'Unit Price', 'Line Total'],
+      [
+        'Bill Number',
+        'Item Name',
+        'Quantity',
+        'Unit Price',
+        'Line Total',
+      ],
       saleDetails,
-      ['bill_number', 'item_name', 'quantity', 'unit_price', 'line_total'],
+      [
+        'bill_number',
+        'item_name',
+        'quantity',
+        'unit_price',
+        'line_total',
+      ],
     );
 
     _writeRows(
       excel['Expenses'],
-      ['Title', 'Category', 'Amount', 'Expense Date', 'Note', 'Created At'],
+      [
+        'Title',
+        'Category',
+        'Amount',
+        'Expense Date',
+        'Note',
+        'Created At',
+      ],
       expenses,
-      ['title', 'category', 'amount', 'expense_date', 'note', 'created_at'],
+      [
+        'title',
+        'category',
+        'amount',
+        'expense_date',
+        'note',
+        'created_at',
+      ],
     );
 
     final bytes = excel.encode();
@@ -172,7 +218,10 @@ class ExcelBackupService {
     }
 
     return Uint8List.fromList(bytes);
- 
+  }
+
+  // IMPORT AND MERGE EXCEL BACKUP
+
   Future<ExcelImportSummary> importBackup(Uint8List bytes) async {
     final excel = Excel.decodeBytes(bytes);
     final db = await _database();
@@ -198,10 +247,9 @@ class ExcelBackupService {
     int expensesAdded = 0;
     int duplicatesSkipped = 0;
 
-    final billIds = <String, int>{};
-
     await db.transaction((txn) async {
-      // Import categories.
+      // CATEGORIES
+
       final categoryRows = excel.tables['Categories']!.rows;
 
       for (final row in categoryRows.skip(1)) {
@@ -227,7 +275,6 @@ class ExcelBackupService {
         categoriesAdded++;
       }
 
-      // Build category name-to-ID lookup.
       final categoryRecords = await txn.query('menu_categories');
       final categoryIds = <String, int>{};
 
@@ -237,7 +284,8 @@ class ExcelBackupService {
         ] = category['id'] as int;
       }
 
-      // Import menu items.
+      // MENU ITEMS
+
       final menuRows = excel.tables['Menu Items']!.rows;
 
       for (final row in menuRows.skip(1)) {
@@ -265,7 +313,7 @@ class ExcelBackupService {
           }
         }
 
-        final existingItems = await txn.query(
+        final existing = await txn.query(
           'menu_items',
           where: '''
             LOWER(item_name) = LOWER(?)
@@ -276,7 +324,7 @@ class ExcelBackupService {
           limit: 1,
         );
 
-        if (existingItems.isNotEmpty) {
+        if (existing.isNotEmpty) {
           duplicatesSkipped++;
           continue;
         }
@@ -291,8 +339,10 @@ class ExcelBackupService {
         menuItemsAdded++;
       }
 
-      // Import sales bills.
+      // SALES BILLS
+
       final billRows = excel.tables['Sales Bills']!.rows;
+      final billIds = <String, int>{};
 
       for (final row in billRows.skip(1)) {
         final billNumber = _value(row, 0);
@@ -331,8 +381,10 @@ class ExcelBackupService {
         billsAdded++;
       }
 
-      // Import individual sale items.
+      // SALES DETAILS
+
       final detailRows = excel.tables['Sales Details']!.rows;
+      final checkedBillIds = <int>{};
       final billsWithDetails = <int>{};
 
       for (final row in detailRows.skip(1)) {
@@ -352,7 +404,7 @@ class ExcelBackupService {
           continue;
         }
 
-        if (!billsWithDetails.contains(billId)) {
+        if (checkedBillIds.add(billId)) {
           final existingDetails = await txn.query(
             'sales_bill_items',
             where: 'bill_id = ?',
@@ -381,7 +433,8 @@ class ExcelBackupService {
         saleItemsAdded++;
       }
 
-      // Import expenses.
+      // EXPENSES
+
       final expenseRows = excel.tables['Expenses']!.rows;
 
       for (final row in expenseRows.skip(1)) {
@@ -451,5 +504,4 @@ class ExcelBackupService {
       duplicatesSkipped: duplicatesSkipped,
     );
   }
- }
-
+}

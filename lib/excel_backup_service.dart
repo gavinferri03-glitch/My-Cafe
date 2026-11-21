@@ -172,5 +172,163 @@ class ExcelBackupService {
     }
 
     return Uint8List.fromList(bytes);
-  }
+ 
+  Future<ExcelImportSummary> importBackup(Uint8List bytes) async {
+    final excel = Excel.decodeBytes(bytes);
+    final db = await _database();
+
+    const requiredSheets = [
+      'Categories',
+      'Menu Items',
+      'Sales Bills',
+      'Sales Details',
+      'Expenses',
+    ];
+
+    for (final name in requiredSheets) {
+      if (!excel.tables.containsKey(name)) {
+        throw Exception('Missing Excel sheet: $name');
+      }
+    }
+
+    int categoriesAdded = 0;
+    int menuItemsAdded = 0;
+    int billsAdded = 0;
+    int saleItemsAdded = 0;
+    int expensesAdded = 0;
+    int duplicatesSkipped = 0;
+
+    final billIds = <String, int>{};
+
+    await db.transaction((txn) async {
+      // Import categories.
+      final categoryRows = excel.tables['Categories']!.rows;
+
+      for (final row in categoryRows.skip(1)) {
+        final name = _value(row, 0);
+        if (name.isEmpty) continue;
+
+        final existing = await txn.query(
+          'menu_categories',
+          where: 'LOWER(category_name) = LOWER(?)',
+          whereArgs: [name],
+          limit: 1,
+        );
+
+        if (existing.isNotEmpty) {
+          duplicatesSkipped++;
+          continue;
+        }
+
+        await txn.insert('menu_categories', {
+          'category_name': name,
+        });
+
+        categoriesAdded++;
+      }
+
+      // Build category name-to-ID lookup.
+      final categoryRecords = await txn.query('menu_categories');
+      final categoryIds = <String, int>{};
+
+      for (final category in categoryRecords) {
+        categoryIds[
+          category['category_name'].toString().toLowerCase()
+        ] = category['id'] as int;
+      }
+
+      // Import menu items.
+      final menuRows = excel.tables['Menu Items']!.rows;
+
+      for (final row in menuRows.skip(1)) {
+        final name = _value(row, 0);
+        final price = _number(_value(row, 1));
+        final activeValue = _value(row, 2);
+        final categoryName = _value(row, 3);
+
+        if (name.isEmpty || price == null) continue;
+
+        int? categoryId;
+
+        if (categoryName.isNotEmpty) {
+          final key = categoryName.toLowerCase();
+          categoryId = categoryIds[key];
+
+          if (categoryId == null) {
+            categoryId = await txn.insert(
+              'menu_categories',
+              {'category_name': categoryName},
+            );
+
+            categoryIds[key] = categoryId;
+            categoriesAdded++;
+          }
+        }
+
+        final existingItems = await txn.query(
+          'menu_items',
+          where: '''
+            LOWER(item_name) = LOWER(?)
+            AND category_id IS ?
+            AND selling_price = ?
+          ''',
+          whereArgs: [name, categoryId, price],
+          limit: 1,
+        );
+
+        if (existingItems.isNotEmpty) {
+          duplicatesSkipped++;
+          continue;
+        }
+
+        await txn.insert('menu_items', {
+          'item_name': name,
+          'selling_price': price,
+          'is_active': activeValue == '0' ? 0 : 1,
+          'category_id': categoryId,
+        });
+
+        menuItemsAdded++;
+      }
+
+      // Import sales bills.
+      final billRows = excel.tables['Sales Bills']!.rows;
+
+      for (final row in billRows.skip(1)) {
+        final billNumber = _value(row, 0);
+        if (billNumber.isEmpty) continue;
+
+        final existing = await txn.query(
+          'sales_bills',
+          where: 'bill_number = ?',
+          whereArgs: [billNumber],
+          limit: 1,
+        );
+
+        if (existing.isNotEmpty) {
+          billIds[billNumber] = existing.first['id'] as int;
+          duplicatesSkipped++;
+          continue;
+        }
+
+        final total = _number(_value(row, 2));
+        if (total == null) continue;
+
+        final status = _value(row, 3);
+        final createdAt = _value(row, 4);
+
+        final id = await txn.insert('sales_bills', {
+          'bill_number': billNumber,
+          'customer_name': _value(row, 1),
+          'total': total,
+          'payment_status': status.isEmpty ? null : status,
+          'created_at': createdAt.isEmpty
+              ? DateTime.now().toIso8601String()
+              : createdAt,
+        });
+
+        billIds[billNumber] = id;
+        billsAdded++;
+      }
+ }
 

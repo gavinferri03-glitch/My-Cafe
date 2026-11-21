@@ -8,6 +8,7 @@ on:
       - main
     paths:
       - 'lib/**'
+      - 'assets/**'
       - 'android/**'
       - 'pubspec.yaml'
       - '.github/workflows/android.yml'
@@ -49,10 +50,13 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/yasodha-cafe.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: yasodha-cafe-android-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: yasodha-cafe
+          path: build/app/outputs/flutter-apk/yasodha-cafe.apk
           if-no-files-found: error
           retention-days: 14

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'sales_screen.dart';
 
 void main() {
-  runApp(const YasodhaCafeApp());
+  runApp(const YasodharaCafeApp());
 }
 
 const Color backgroundColor = Color(0xFF10100F);
@@ -13,14 +13,14 @@ const Color coffeeColor = Color(0xFFB98252);
 const Color creamColor = Color(0xFFE0B88E);
 const Color mutedColor = Color(0xFFAAA19A);
 
-class YasodhaCafeApp extends StatelessWidget {
-  const YasodhaCafeApp({super.key});
+class YasodharaCafeApp extends StatelessWidget {
+  const YasodharaCafeApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Yasodha Cafe',
+      title: 'Yasodhara Cafe',
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
@@ -73,11 +73,22 @@ class _CafeHomePageState extends State<CafeHomePage> {
 
   String get today {
     final now = DateTime.now();
+
     const months = [
-      'January', 'February', 'March', 'April',
-      'May', 'June', 'July', 'August',
-      'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
+
     return '${months[now.month - 1]} ${now.day}, ${now.year}';
   }
 
@@ -108,10 +119,10 @@ class _CafeHomePageState extends State<CafeHomePage> {
       ),
       drawer: buildDrawer(),
       body: selectedIndex == 0
-    ? buildDashboard()
-    : selectedIndex == 1
-        ? const SalesScreen()
-        : buildSectionPage(),
+          ? buildDashboard()
+          : selectedIndex == 1
+              ? const SalesScreen()
+              : buildSectionPage(),
       bottomNavigationBar: NavigationBar(
         backgroundColor: panelColor,
         indicatorColor: coffeeColor.withValues(alpha: 0.25),
@@ -159,7 +170,7 @@ class _CafeHomePageState extends State<CafeHomePage> {
                   ),
                   const SizedBox(height: 14),
                   const Text(
-                    'YASODHA CAFE',
+                    'YASODHARA CAFE',
                     style: TextStyle(
                       color: creamColor,
                       fontSize: 20,
@@ -212,7 +223,7 @@ class _CafeHomePageState extends State<CafeHomePage> {
             const Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'Yasodha Cafe • Personal Edition',
+                'Yasodhara Cafe • Personal Edition',
                 style: TextStyle(
                   color: mutedColor,
                   fontSize: 11,
@@ -240,7 +251,7 @@ class _CafeHomePageState extends State<CafeHomePage> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Welcome to Yasodha Cafe',
+            'Welcome to Yasodhara Cafe',
             style: TextStyle(
               color: creamColor,
               fontSize: 23,

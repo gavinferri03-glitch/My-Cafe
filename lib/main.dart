@@ -145,16 +145,17 @@ class _CafeHomePageState extends State<CafeHomePage> {
               decoration: const BoxDecoration(
                 color: secondaryPanelColor,
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.local_cafe,
-                    color: creamColor,
-                    size: 42,
+                  Image.asset(
+                    'assets/yasodha_logo.png',
+                    width: 65,
+                    height: 65,
+                    fit: BoxFit.contain,
                   ),
-                  SizedBox(height: 14),
-                  Text(
+                  const SizedBox(height: 14),
+                  const Text(
                     'YASODHA CAFE',
                     style: TextStyle(
                       color: creamColor,
@@ -163,8 +164,8 @@ class _CafeHomePageState extends State<CafeHomePage> {
                       letterSpacing: 1.5,
                     ),
                   ),
-                  SizedBox(height: 4),
-                  Text(
+                  const SizedBox(height: 4),
+                  const Text(
                     'Cafe Management',
                     style: TextStyle(color: mutedColor),
                   ),
@@ -245,7 +246,6 @@ class _CafeHomePageState extends State<CafeHomePage> {
           ),
           const SizedBox(height: 22),
 
-          // Today's sales card
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(22),
@@ -297,15 +297,6 @@ class _CafeHomePageState extends State<CafeHomePage> {
           ),
 
           const SizedBox(height: 22),
-          const Text(
-            'Business Overview',
-            style: TextStyle(
-              color: creamColor,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
 
           GridView.count(
             crossAxisCount: 2,

@@ -6,7 +6,6 @@ class SalesDatabase {
   SalesDatabase._();
 
   static final SalesDatabase instance = SalesDatabase._();
-
   static Database? _db;
 
   Future<Database> get database async {
@@ -19,14 +18,36 @@ class SalesDatabase {
 
     _db = await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await _createSalesTables(db);
-        await _createMenuTable(db);
+        await _createCategoryTable(db);
+
+        final categoryId = await db.insert(
+          'menu_categories',
+          {'category_name': 'Uncategorized'},
+        );
+
+        await _createMenuTable(db, categoryId);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
-          await _createMenuTable(db);
+          await _createMenuTableLegacy(db);
+        }
+
+        if (oldVersion < 3) {
+          await _createCategoryTable(db);
+
+          final categoryId = await db.insert(
+            'menu_categories',
+            {'category_name': 'Uncategorized'},
+          );
+
+          await db.execute('''
+            ALTER TABLE menu_items
+            ADD COLUMN category_id INTEGER NOT NULL
+            DEFAULT $categoryId
+          ''');
         }
       },
     );
@@ -61,7 +82,33 @@ class SalesDatabase {
     ''');
   }
 
-  Future<void> _createMenuTable(DatabaseExecutor db) async {
+  Future<void> _createCategoryTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE menu_categories (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        category_name TEXT NOT NULL COLLATE NOCASE UNIQUE
+      )
+    ''');
+  }
+
+  Future<void> _createMenuTable(
+    DatabaseExecutor db,
+    int categoryId,
+  ) async {
+    await db.execute('''
+      CREATE TABLE menu_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_name TEXT NOT NULL,
+        selling_price REAL NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        category_id INTEGER NOT NULL DEFAULT $categoryId,
+        FOREIGN KEY (category_id)
+          REFERENCES menu_categories (id)
+      )
+    ''');
+  }
+
+  Future<void> _createMenuTableLegacy(DatabaseExecutor db) async {
     await db.execute('''
       CREATE TABLE menu_items (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -82,47 +129,178 @@ class SalesDatabase {
     );
   }
 
+  // CATEGORY MANAGEMENT
+
+  Future<int> addCategory(String categoryName) async {
+    final db = await database;
+
+    final name = categoryName.trim();
+
+    if (name.isEmpty) {
+      throw ArgumentError('Category name cannot be empty.');
+    }
+
+    return db.insert(
+      'menu_categories',
+      {'category_name': name},
+      conflictAlgorithm: ConflictAlgorithm.abort,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getCategories() async {
+    final db = await database;
+
+    return db.query(
+      'menu_categories',
+      orderBy: 'category_name COLLATE NOCASE ASC',
+    );
+  }
+
+  Future<void> updateCategory({
+    required int categoryId,
+    required String categoryName,
+  }) async {
+    final db = await database;
+
+    final name = categoryName.trim();
+
+    if (name.isEmpty) {
+      throw ArgumentError('Category name cannot be empty.');
+    }
+
+    await db.update(
+      'menu_categories',
+      {'category_name': name},
+      where: 'id = ?',
+      whereArgs: [categoryId],
+    );
+  }
+
+  Future<void> deleteCategory(int categoryId) async {
+    final db = await database;
+
+    final uncategorized = await db.query(
+      'menu_categories',
+      where: 'category_name = ?',
+      whereArgs: ['Uncategorized'],
+      limit: 1,
+    );
+
+    int defaultId;
+
+    if (uncategorized.isNotEmpty) {
+      defaultId = uncategorized.first['id'] as int;
+    } else {
+      defaultId = await db.insert(
+        'menu_categories',
+        {'category_name': 'Uncategorized'},
+      );
+    }
+
+    if (defaultId == categoryId) {
+      throw StateError('The Uncategorized category cannot be deleted.');
+    }
+
+    await db.transaction((txn) async {
+      await txn.update(
+        'menu_items',
+        {'category_id': defaultId},
+        where: 'category_id = ?',
+        whereArgs: [categoryId],
+      );
+
+      await txn.delete(
+        'menu_categories',
+        where: 'id = ?',
+        whereArgs: [categoryId],
+      );
+    });
+  }
+
   // MENU MANAGEMENT
 
   Future<int> addMenuItem({
     required String itemName,
     required double sellingPrice,
+    int? categoryId,
   }) async {
     final db = await database;
 
+    final categories = categoryId == null
+        ? await getCategories()
+        : await db.query(
+            'menu_categories',
+            where: 'id = ?',
+            whereArgs: [categoryId],
+            limit: 1,
+          );
+
+    if (categories.isEmpty) {
+      throw StateError('Please select a valid category.');
+    }
+
+    final selectedCategoryId =
+        categoryId ?? categories.first['id'] as int;
+
     return db.insert('menu_items', {
-      'item_name': itemName,
+      'item_name': itemName.trim(),
       'selling_price': sellingPrice,
       'is_active': 1,
+      'category_id': selectedCategoryId,
     });
   }
 
   Future<List<Map<String, dynamic>>> getMenuItems({
     bool activeOnly = true,
+    int? categoryId,
   }) async {
     final db = await database;
 
-    return db.query(
-      'menu_items',
-      where: activeOnly ? 'is_active = ?' : null,
-      whereArgs: activeOnly ? [1] : null,
-      orderBy: 'item_name COLLATE NOCASE ASC',
-    );
+    final conditions = <String>[];
+    final arguments = <Object?>[];
+
+    if (activeOnly) {
+      conditions.add('m.is_active = ?');
+      arguments.add(1);
+    }
+
+    if (categoryId != null) {
+      conditions.add('m.category_id = ?');
+      arguments.add(categoryId);
+    }
+
+    return db.rawQuery('''
+      SELECT
+        m.*,
+        c.category_name
+      FROM menu_items m
+      LEFT JOIN menu_categories c
+        ON c.id = m.category_id
+      ${conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}'}
+      ORDER BY m.item_name COLLATE NOCASE ASC
+    ''', arguments);
   }
 
   Future<void> updateMenuItem({
     required int itemId,
     required String itemName,
     required double sellingPrice,
+    int? categoryId,
   }) async {
     final db = await database;
 
+    final values = <String, Object?>{
+      'item_name': itemName.trim(),
+      'selling_price': sellingPrice,
+    };
+
+    if (categoryId != null) {
+      values['category_id'] = categoryId;
+    }
+
     await db.update(
       'menu_items',
-      {
-        'item_name': itemName,
-        'selling_price': sellingPrice,
-      },
+      values,
       where: 'id = ?',
       whereArgs: [itemId],
     );

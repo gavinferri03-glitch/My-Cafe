@@ -39,7 +39,37 @@ jobs:
         run: flutter create --platforms=android --project-name yasodhara_cafe .
 
       - name: Set Android app name
-        run: sed -i 's/android:label="[^"]*"/android:label="Yasodhara Cafe"/' android/app/src/main/AndroidManifest.xml
+        run: |
+          sed -i 's/android:label="[^"]*"/android:label="Yasodhara Cafe"/' android/app/src/main/AndroidManifest.xml
+
+      - name: Configure biometric authentication
+        run: |
+          MAIN_ACTIVITY=$(find android/app/src/main/kotlin -name MainActivity.kt | head -n 1)
+
+          if [ -z "$MAIN_ACTIVITY" ]; then
+            echo "MainActivity.kt was not generated."
+            exit 1
+          fi
+
+          sed -i 's/import io.flutter.embedding.android.FlutterActivity/import io.flutter.embedding.android.FlutterFragmentActivity/; s/: FlutterActivity()/: FlutterFragmentActivity()/' "$MAIN_ACTIVITY"
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+
+          permission = '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>'
+
+          if permission not in content:
+              content = content.replace(
+                  '<application',
+                  permission + '\n    <application',
+                  1
+              )
+
+          manifest.write_text(content)
+          PY
 
       - name: Install dependencies
         run: flutter pub get
@@ -57,7 +87,8 @@ jobs:
         run: flutter build apk --release
 
       - name: Rename APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/yasodhara-cafe.apk
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/yasodhara-cafe.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

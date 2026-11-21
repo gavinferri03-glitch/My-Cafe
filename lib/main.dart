@@ -296,39 +296,6 @@ class _CafeHomePageState extends State<CafeHomePage> {
             ),
           ),
 
-          const SizedBox(height: 22),
-
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.35,
-            children: [
-              summaryCard(
-                'Expenses Today',
-                'Rs. 0.00',
-                Icons.payments_outlined,
-              ),
-              summaryCard(
-                'Net Today',
-                'Rs. 0.00',
-                Icons.account_balance_wallet_outlined,
-              ),
-              summaryCard(
-                'Orders Today',
-                '0',
-                Icons.receipt_long_outlined,
-              ),
-              summaryCard(
-                'Low Stock Items',
-                '0',
-                Icons.inventory_2_outlined,
-              ),
-            ],
-          ),
-
           const SizedBox(height: 24),
           const Text(
             'Quick Actions',
@@ -417,45 +384,6 @@ class _CafeHomePageState extends State<CafeHomePage> {
             ),
           ),
           const SizedBox(height: 24),
-        ],
-      ),
-    );
-  }
-
-  Widget summaryCard(
-    String title,
-    String value,
-    IconData icon,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: panelColor,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.05),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Icon(icon, color: coffeeColor, size: 23),
-          Text(
-            value,
-            style: const TextStyle(
-              color: creamColor,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          Text(
-            title,
-            style: const TextStyle(
-              color: mutedColor,
-              fontSize: 12,
-            ),
-          ),
         ],
       ),
     );

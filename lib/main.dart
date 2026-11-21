@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'sales_screen.dart';
+import 'menu_management_screen.dart';
 
 void main() {
   runApp(const YasodharaCafeApp());
@@ -122,7 +123,9 @@ class _CafeHomePageState extends State<CafeHomePage> {
           ? buildDashboard()
           : selectedIndex == 1
               ? const SalesScreen()
-              : buildSectionPage(),
+              : selectedIndex == 3
+                  ? const MenuManagementScreen()
+                  : buildSectionPage(),
       bottomNavigationBar: NavigationBar(
         backgroundColor: panelColor,
         indicatorColor: coffeeColor.withValues(alpha: 0.25),

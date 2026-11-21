@@ -41,6 +41,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Generate Android launcher icon
+        run: dart run flutter_launcher_icons
+
       - name: Format Dart files
         run: dart format lib
 

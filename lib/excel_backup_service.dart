@@ -330,5 +330,126 @@ class ExcelBackupService {
         billIds[billNumber] = id;
         billsAdded++;
       }
+
+      // Import individual sale items.
+      final detailRows = excel.tables['Sales Details']!.rows;
+      final billsWithDetails = <int>{};
+
+      for (final row in detailRows.skip(1)) {
+        final billNumber = _value(row, 0);
+        final itemName = _value(row, 1);
+        final quantity = _number(_value(row, 2));
+        final unitPrice = _number(_value(row, 3));
+        final lineTotal = _number(_value(row, 4));
+
+        final billId = billIds[billNumber];
+
+        if (billId == null ||
+            itemName.isEmpty ||
+            quantity == null ||
+            unitPrice == null ||
+            lineTotal == null) {
+          continue;
+        }
+
+        if (!billsWithDetails.contains(billId)) {
+          final existingDetails = await txn.query(
+            'sales_bill_items',
+            where: 'bill_id = ?',
+            whereArgs: [billId],
+            limit: 1,
+          );
+
+          if (existingDetails.isNotEmpty) {
+            billsWithDetails.add(billId);
+          }
+        }
+
+        if (billsWithDetails.contains(billId)) {
+          duplicatesSkipped++;
+          continue;
+        }
+
+        await txn.insert('sales_bill_items', {
+          'bill_id': billId,
+          'item_name': itemName,
+          'quantity': quantity,
+          'unit_price': unitPrice,
+          'line_total': lineTotal,
+        });
+
+        saleItemsAdded++;
+      }
+
+      // Import expenses.
+      final expenseRows = excel.tables['Expenses']!.rows;
+
+      for (final row in expenseRows.skip(1)) {
+        final title = _value(row, 0);
+        final category = _value(row, 1);
+        final amount = _number(_value(row, 2));
+        final expenseDate = _value(row, 3);
+        final note = _value(row, 4);
+        final createdAt = _value(row, 5);
+
+        if (title.isEmpty ||
+            category.isEmpty ||
+            amount == null ||
+            expenseDate.isEmpty) {
+          continue;
+        }
+
+        final savedCreatedAt = createdAt.isEmpty
+            ? DateTime.now().toIso8601String()
+            : createdAt;
+
+        final existing = await txn.query(
+          'expenses',
+          where: '''
+            title = ?
+            AND category = ?
+            AND amount = ?
+            AND expense_date = ?
+            AND note IS ?
+            AND created_at = ?
+          ''',
+          whereArgs: [
+            title,
+            category,
+            amount,
+            expenseDate,
+            note.isEmpty ? null : note,
+            savedCreatedAt,
+          ],
+          limit: 1,
+        );
+
+        if (existing.isNotEmpty) {
+          duplicatesSkipped++;
+          continue;
+        }
+
+        await txn.insert('expenses', {
+          'title': title,
+          'category': category,
+          'amount': amount,
+          'expense_date': expenseDate,
+          'note': note.isEmpty ? null : note,
+          'created_at': savedCreatedAt,
+        });
+
+        expensesAdded++;
+      }
+    });
+
+    return ExcelImportSummary(
+      categoriesAdded: categoriesAdded,
+      menuItemsAdded: menuItemsAdded,
+      billsAdded: billsAdded,
+      saleItemsAdded: saleItemsAdded,
+      expensesAdded: expensesAdded,
+      duplicatesSkipped: duplicatesSkipped,
+    );
+  }
  }
 

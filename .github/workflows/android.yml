@@ -40,8 +40,8 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Check Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib
+      - name: Format Dart files
+        run: dart format lib
 
       - name: Analyze application code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings lib

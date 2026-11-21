@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'sales_database.dart';
+import 'menu_item_picker.dart';
 
 const Color saleBackground = Color(0xFF10100F);
 const Color salePanel = Color(0xFF1B1917);
@@ -104,7 +105,6 @@ class _CreateSaleScreenState extends State<CreateSaleScreen> {
     for (final line in lines) {
       final quantity =
           double.tryParse(line.quantityController.text) ?? 0;
-
       final price =
           double.tryParse(line.priceController.text) ?? 0;
 
@@ -133,6 +133,26 @@ class _CreateSaleScreenState extends State<CreateSaleScreen> {
     });
   }
 
+  Future<void> selectItem(_SaleLine line) async {
+    final selected = await showMenuItemPicker(context);
+
+    if (selected == null || !mounted) return;
+
+    setState(() {
+      line.menuId = selected['id'] as int;
+      line.priceController.text =
+          selected['selling_price'].toString();
+
+      final exists = menuItems.any(
+        (item) => item['id'] == line.menuId,
+      );
+
+      if (!exists) {
+        menuItems.add(selected);
+      }
+    });
+  }
+
   Future<void> saveSale() async {
     if (saving) return;
 
@@ -147,7 +167,6 @@ class _CreateSaleScreenState extends State<CreateSaleScreen> {
 
     for (int i = 0; i < lines.length; i++) {
       final line = lines[i];
-
       final selectedId = line.menuId;
 
       if (selectedId == null) {
@@ -166,7 +185,6 @@ class _CreateSaleScreenState extends State<CreateSaleScreen> {
 
       final quantity =
           double.tryParse(line.quantityController.text);
-
       final price =
           double.tryParse(line.priceController.text);
 
@@ -427,6 +445,16 @@ class _CreateSaleScreenState extends State<CreateSaleScreen> {
   Widget buildItemRow(int index) {
     final line = lines[index];
 
+    String selectedName = 'Select menu item';
+
+    final selectedItems = menuItems.where(
+      (item) => item['id'] == line.menuId,
+    );
+
+    if (selectedItems.isNotEmpty) {
+      selectedName = selectedItems.first['item_name'].toString();
+    }
+
     return Container(
       margin: const EdgeInsets.only(bottom: 13),
       padding: const EdgeInsets.all(13),
@@ -460,34 +488,47 @@ class _CreateSaleScreenState extends State<CreateSaleScreen> {
                 ),
             ],
           ),
-          DropdownButtonFormField<int>(
-            value: line.menuId,
-            isExpanded: true,
-            dropdownColor: saleSecondary,
-            decoration: decoration('Select Menu Item'),
-            style: const TextStyle(color: Colors.white),
-            items: menuItems.map((item) {
-              return DropdownMenuItem<int>(
-                value: item['id'] as int,
-                child: Text(
-                  item['item_name'].toString(),
-                  overflow: TextOverflow.ellipsis,
+          InkWell(
+            onTap: () => selectItem(line),
+            borderRadius: BorderRadius.circular(11),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 17,
+              ),
+              decoration: BoxDecoration(
+                color: salePanel,
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: saleCoffee.withValues(alpha: 0.35),
                 ),
-              );
-            }).toList(),
-            onChanged: (value) {
-              if (value == null) return;
-
-              final selected = menuItems.firstWhere(
-                (item) => item['id'] == value,
-              );
-
-              setState(() {
-                line.menuId = value;
-                line.priceController.text =
-                    selected['selling_price'].toString();
-              });
-            },
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.restaurant_menu,
+                    color: saleCoffee,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      selectedName,
+                      style: TextStyle(
+                        color: line.menuId == null
+                            ? saleMuted
+                            : saleCream,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.arrow_drop_down,
+                    color: saleCream,
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           Row(
@@ -538,7 +579,6 @@ class _CreateSaleScreenState extends State<CreateSaleScreen> {
   double lineSubtotal(_SaleLine line) {
     final quantity =
         double.tryParse(line.quantityController.text) ?? 0;
-
     final price =
         double.tryParse(line.priceController.text) ?? 0;
 

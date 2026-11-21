@@ -19,36 +19,57 @@ class SalesDatabase {
 
     _db = await openDatabase(
       dbPath,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
-        await db.execute('''
-          CREATE TABLE sales_bills (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            bill_number TEXT NOT NULL UNIQUE,
-            customer_name TEXT NOT NULL,
-            total REAL NOT NULL,
-            payment_status TEXT,
-            created_at TEXT NOT NULL
-          )
-        ''');
-
-        await db.execute('''
-          CREATE TABLE sales_bill_items (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            bill_id INTEGER NOT NULL,
-            item_name TEXT NOT NULL,
-            quantity REAL NOT NULL,
-            unit_price REAL NOT NULL,
-            line_total REAL NOT NULL,
-            FOREIGN KEY (bill_id)
-              REFERENCES sales_bills (id)
-              ON DELETE CASCADE
-          )
-        ''');
+        await _createSalesTables(db);
+        await _createMenuTable(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createMenuTable(db);
+        }
       },
     );
 
     return _db!;
+  }
+
+  Future<void> _createSalesTables(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE sales_bills (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bill_number TEXT NOT NULL UNIQUE,
+        customer_name TEXT NOT NULL,
+        total REAL NOT NULL,
+        payment_status TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE sales_bill_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bill_id INTEGER NOT NULL,
+        item_name TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        unit_price REAL NOT NULL,
+        line_total REAL NOT NULL,
+        FOREIGN KEY (bill_id)
+          REFERENCES sales_bills (id)
+          ON DELETE CASCADE
+      )
+    ''');
+  }
+
+  Future<void> _createMenuTable(DatabaseExecutor db) async {
+    await db.execute('''
+      CREATE TABLE menu_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_name TEXT NOT NULL,
+        selling_price REAL NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1
+      )
+    ''');
   }
 
   double _calculateTotal(List<Map<String, dynamic>> items) {
@@ -60,6 +81,68 @@ class SalesDatabase {
               (item['unitPrice'] as num).toDouble(),
     );
   }
+
+  // MENU MANAGEMENT
+
+  Future<int> addMenuItem({
+    required String itemName,
+    required double sellingPrice,
+  }) async {
+    final db = await database;
+
+    return db.insert('menu_items', {
+      'item_name': itemName,
+      'selling_price': sellingPrice,
+      'is_active': 1,
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> getMenuItems({
+    bool activeOnly = true,
+  }) async {
+    final db = await database;
+
+    return db.query(
+      'menu_items',
+      where: activeOnly ? 'is_active = ?' : null,
+      whereArgs: activeOnly ? [1] : null,
+      orderBy: 'item_name COLLATE NOCASE ASC',
+    );
+  }
+
+  Future<void> updateMenuItem({
+    required int itemId,
+    required String itemName,
+    required double sellingPrice,
+  }) async {
+    final db = await database;
+
+    await db.update(
+      'menu_items',
+      {
+        'item_name': itemName,
+        'selling_price': sellingPrice,
+      },
+      where: 'id = ?',
+      whereArgs: [itemId],
+    );
+  }
+
+  Future<void> setMenuItemActive({
+    required int itemId,
+    required bool active,
+  }) async {
+    final db = await database;
+
+    await db.update(
+      'menu_items',
+      {'is_active': active ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [itemId],
+    );
+  }
+
+  // SALES MANAGEMENT
 
   Future<int> createBill({
     required String customerName,
@@ -198,7 +281,9 @@ class SalesDatabase {
     );
 
     if (updated == 0) {
-      throw StateError('This bill is already locked or does not exist.');
+      throw StateError(
+        'This bill is already locked or does not exist.',
+      );
     }
   }
 }

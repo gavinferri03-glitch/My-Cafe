@@ -7,7 +7,7 @@ const Color pickerPanel = Color(0xFF1B1917);
 const Color pickerSecondary = Color(0xFF26211D);
 const Color pickerCoffee = Color(0xFFB98252);
 const Color pickerCream = Color(0xFFE0B88E);
-const Color pickerMuted = Color(0xFFAAA19A');
+const Color pickerMuted = Color(0xFFAAA19A);
 
 Future<Map<String, dynamic>?> showMenuItemPicker(
   BuildContext context,

@@ -222,7 +222,9 @@ class ExcelBackupService {
 
   // IMPORT AND MERGE EXCEL BACKUP
 
-  Future<ExcelImportSummary> importBackup(Uint8List bytes) async {
+  Future<ExcelImportSummary> importBackup(
+    Uint8List bytes,
+  ) async {
     final excel = Excel.decodeBytes(bytes);
     final db = await _database();
 
@@ -250,10 +252,12 @@ class ExcelBackupService {
     await db.transaction((txn) async {
       // CATEGORIES
 
-      final categoryRows = excel.tables['Categories']!.rows;
+      final categoryRows =
+          excel.tables['Categories']!.rows;
 
       for (final row in categoryRows.skip(1)) {
         final name = _value(row, 0);
+
         if (name.isEmpty) continue;
 
         final existing = await txn.query(
@@ -275,7 +279,11 @@ class ExcelBackupService {
         categoriesAdded++;
       }
 
-      final categoryRecords = await txn.query('menu_categories');
+      // LOAD EXISTING CATEGORY IDS
+
+      final categoryRecords =
+          await txn.query('menu_categories');
+
       final categoryIds = <String, int>{};
 
       for (final category in categoryRecords) {
@@ -286,7 +294,8 @@ class ExcelBackupService {
 
       // MENU ITEMS
 
-      final menuRows = excel.tables['Menu Items']!.rows;
+      final menuRows =
+          excel.tables['Menu Items']!.rows;
 
       for (final row in menuRows.skip(1)) {
         final name = _value(row, 0);
@@ -296,31 +305,41 @@ class ExcelBackupService {
 
         if (name.isEmpty || price == null) continue;
 
-        int? categoryId;
+        // Blank categories are assigned to Uncategorized.
 
-        if (categoryName.isNotEmpty) {
-          final key = categoryName.toLowerCase();
-          categoryId = categoryIds[key];
+        final normalizedCategory =
+            categoryName.isEmpty
+                ? 'Uncategorized'
+                : categoryName;
 
-          if (categoryId == null) {
-            categoryId = await txn.insert(
-              'menu_categories',
-              {'category_name': categoryName},
-            );
+        final key = normalizedCategory.toLowerCase();
 
-            categoryIds[key] = categoryId;
-            categoriesAdded++;
-          }
+        int? categoryId = categoryIds[key];
+
+        if (categoryId == null) {
+          categoryId = await txn.insert(
+            'menu_categories',
+            {
+              'category_name': normalizedCategory,
+            },
+          );
+
+          categoryIds[key] = categoryId;
+          categoriesAdded++;
         }
 
         final existing = await txn.query(
           'menu_items',
           where: '''
             LOWER(item_name) = LOWER(?)
-            AND category_id IS ?
+            AND category_id = ?
             AND selling_price = ?
           ''',
-          whereArgs: [name, categoryId, price],
+          whereArgs: [
+            name,
+            categoryId,
+            price,
+          ],
           limit: 1,
         );
 
@@ -341,11 +360,14 @@ class ExcelBackupService {
 
       // SALES BILLS
 
-      final billRows = excel.tables['Sales Bills']!.rows;
+      final billRows =
+          excel.tables['Sales Bills']!.rows;
+
       final billIds = <String, int>{};
 
       for (final row in billRows.skip(1)) {
         final billNumber = _value(row, 0);
+
         if (billNumber.isEmpty) continue;
 
         final existing = await txn.query(
@@ -356,26 +378,33 @@ class ExcelBackupService {
         );
 
         if (existing.isNotEmpty) {
-          billIds[billNumber] = existing.first['id'] as int;
+          billIds[billNumber] =
+              existing.first['id'] as int;
+
           duplicatesSkipped++;
           continue;
         }
 
         final total = _number(_value(row, 2));
+
         if (total == null) continue;
 
         final status = _value(row, 3);
         final createdAt = _value(row, 4);
 
-        final id = await txn.insert('sales_bills', {
-          'bill_number': billNumber,
-          'customer_name': _value(row, 1),
-          'total': total,
-          'payment_status': status.isEmpty ? null : status,
-          'created_at': createdAt.isEmpty
-              ? DateTime.now().toIso8601String()
-              : createdAt,
-        });
+        final id = await txn.insert(
+          'sales_bills',
+          {
+            'bill_number': billNumber,
+            'customer_name': _value(row, 1),
+            'total': total,
+            'payment_status':
+                status.isEmpty ? null : status,
+            'created_at': createdAt.isEmpty
+                ? DateTime.now().toIso8601String()
+                : createdAt,
+          },
+        );
 
         billIds[billNumber] = id;
         billsAdded++;
@@ -383,7 +412,9 @@ class ExcelBackupService {
 
       // SALES DETAILS
 
-      final detailRows = excel.tables['Sales Details']!.rows;
+      final detailRows =
+          excel.tables['Sales Details']!.rows;
+
       final checkedBillIds = <int>{};
       final billsWithDetails = <int>{};
 
@@ -422,20 +453,24 @@ class ExcelBackupService {
           continue;
         }
 
-        await txn.insert('sales_bill_items', {
-          'bill_id': billId,
-          'item_name': itemName,
-          'quantity': quantity,
-          'unit_price': unitPrice,
-          'line_total': lineTotal,
-        });
+        await txn.insert(
+          'sales_bill_items',
+          {
+            'bill_id': billId,
+            'item_name': itemName,
+            'quantity': quantity,
+            'unit_price': unitPrice,
+            'line_total': lineTotal,
+          },
+        );
 
         saleItemsAdded++;
       }
 
       // EXPENSES
 
-      final expenseRows = excel.tables['Expenses']!.rows;
+      final expenseRows =
+          excel.tables['Expenses']!.rows;
 
       for (final row in expenseRows.skip(1)) {
         final title = _value(row, 0);
@@ -482,14 +517,17 @@ class ExcelBackupService {
           continue;
         }
 
-        await txn.insert('expenses', {
-          'title': title,
-          'category': category,
-          'amount': amount,
-          'expense_date': expenseDate,
-          'note': note.isEmpty ? null : note,
-          'created_at': savedCreatedAt,
-        });
+        await txn.insert(
+          'expenses',
+          {
+            'title': title,
+            'category': category,
+            'amount': amount,
+            'expense_date': expenseDate,
+            'note': note.isEmpty ? null : note,
+            'created_at': savedCreatedAt,
+          },
+        );
 
         expensesAdded++;
       }

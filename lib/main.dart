@@ -17,7 +17,7 @@ import 'excel_backup_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const YasodharaCafeApp());
+  runApp(const MyCafeApp());
 }
 
 const Color backgroundColor = Color(0xFF10100F);
@@ -30,8 +30,8 @@ const Color mutedColor = Color(0xFFAAA19A);
 const FlutterSecureStorage secureStorage =
     FlutterSecureStorage();
 
-class YasodharaCafeApp extends StatelessWidget {
-  const YasodharaCafeApp({super.key});
+class MyCafeApp extends StatelessWidget {
+  const MyCafeApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -1517,7 +1517,7 @@ class _CafeHomePageState extends State<CafeHomePage>
 
       final savedPath = await FilePicker.platform.saveFile(
         dialogTitle: 'Save Yasodhara Cafe Excel Backup',
-        fileName: 'yasodhara-cafe-backup.xlsx',
+        fileName: 'MyCafe-backup.xlsx',
         type: FileType.custom,
         allowedExtensions: ['xlsx'],
         bytes: bytes,

@@ -37,7 +37,7 @@ class MyCafeApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Yasodhara Cafe',
+      title: 'My Cafe',
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
@@ -324,7 +324,7 @@ class _CafeHomePageState extends State<CafeHomePage>
   Future<void> unlockWithBiometrics() async {
     try {
       final authenticated = await localAuth.authenticate(
-        localizedReason: 'Unlock Yasodhara Cafe',
+        localizedReason: 'Unlock My Cafe',
         options: const AuthenticationOptions(
           biometricOnly: true,
           stickyAuth: true,
@@ -479,7 +479,7 @@ class _CafeHomePageState extends State<CafeHomePage>
                   ),
                   const SizedBox(height: 24),
                   const Text(
-                    'YASODHARA CAFE',
+                    'My Cafe',
                     style: TextStyle(
                       color: creamColor,
                       fontSize: 24,
@@ -728,7 +728,7 @@ class _CafeHomePageState extends State<CafeHomePage>
                   ),
                   const SizedBox(height: 14),
                   const Text(
-                    'YASODHARA CAFE',
+                    'My Cafe',
                     style: TextStyle(
                       color: creamColor,
                       fontSize: 20,
@@ -783,7 +783,7 @@ class _CafeHomePageState extends State<CafeHomePage>
             const Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'Yasodhara Cafe • Personal Edition',
+                'My Cafe • Personal Edition',
                 style: TextStyle(
                   color: mutedColor,
                   fontSize: 11,
@@ -817,7 +817,7 @@ class _CafeHomePageState extends State<CafeHomePage>
             ),
             const SizedBox(height: 6),
             const Text(
-              'Welcome to Yasodhara Cafe',
+              'Welcome to My Cafe',
               style: TextStyle(
                 color: creamColor,
                 fontSize: 23,
@@ -1243,12 +1243,12 @@ class _CafeHomePageState extends State<CafeHomePage>
 
         settingsTile(
           icon: Icons.coffee_outlined,
-          title: 'Yasodhara Cafe',
+          title: 'My Cafe',
           subtitle: 'Personal Cafe Management Application',
           onTap: () {
             showAboutDialog(
               context: context,
-              applicationName: 'Yasodhara Cafe',
+              applicationName: 'My Cafe',
               applicationVersion: '1.0.0',
               applicationIcon: Image.asset(
                 'assets/yasodha_logo.png',
@@ -1516,7 +1516,7 @@ class _CafeHomePageState extends State<CafeHomePage>
       if (!mounted) return;
 
       final savedPath = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save Yasodhara Cafe Excel Backup',
+        dialogTitle: 'Save My Cafe Excel Backup',
         fileName: 'MyCafe-backup.xlsx',
         type: FileType.custom,
         allowedExtensions: ['xlsx'],
@@ -1590,7 +1590,7 @@ class _CafeHomePageState extends State<CafeHomePage>
               'existing cafe database.\n\n'
               'Existing records will not be overwritten. '
               'Duplicate records will be skipped.\n\n'
-              'Please make sure the file is a Yasodhara Cafe '
+              'Please make sure the file is a My Cafe '
               'Excel backup.',
               style: TextStyle(color: mutedColor),
             ),
